@@ -1,0 +1,58 @@
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel
+
+app = FastAPI()
+
+# フロント（ブラウザ）からアクセスを許可
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],  # 開発用なのでゆるく
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+# 仮の問題データ（2問だけ）
+QUESTIONS = [
+    {
+        "id": 1,
+        "text": "Pythonで文字を表示する関数はどれ？",
+        "choices": ["echo()", "print()", "show()", "display()"],
+        "answer_index": 1,
+    },
+    {
+        "id": 2,
+        "text": "変数名として正しいものはどれ？",
+        "choices": ["1name", "user-name", "user_name", "user name"],
+        "answer_index": 2,
+    },
+]
+
+
+class AnswerRequest(BaseModel):
+    answers: list[int]
+
+
+@app.get("/")
+def root():
+    return {"message": "mini kentei API"}
+
+
+@app.get("/questions")
+def get_questions():
+    # 正解は返さない
+    public = [
+        {"id": q["id"], "text": q["text"], "choices": q["choices"]}
+        for q in QUESTIONS
+    ]
+    return {"questions": public}
+
+
+@app.post("/submit")
+def submit(req: AnswerRequest):
+    score = 0
+    for i, user_index in enumerate(req.answers):
+        if i < len(QUESTIONS) and user_index == QUESTIONS[i]["answer_index"]:
+            score += 1
+    return {"score": score, "max_score": len(QUESTIONS)}
